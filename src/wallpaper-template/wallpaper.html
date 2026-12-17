@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-key="clear" data-night="false">
+<head>
+  <meta charset="utf-8">
+  <title>天气壁纸</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body {
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: #fff;
+      background: #0b1a30;
+      position: relative;
+    }
+
+    /* 照片背景层：按天气状态切换 */
+    .photo {
+      position: absolute; inset: 0;
+      background-position: center;
+      background-size: cover;
+      transform: scale(1.02);
+    }
+    /* 左侧压暗，保证文字在任意照片上都清晰 */
+    .shade {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, rgba(6, 14, 30, 0.66) 0%, rgba(6, 14, 30, 0.38) 26%, rgba(6, 14, 30, 0.04) 52%, rgba(6, 14, 30, 0) 72%),
+                  linear-gradient(0deg, rgba(4, 10, 24, 0.35) 0%, transparent 22%);
+    }
+    html[data-key="fog"] .shade {
+      background: linear-gradient(90deg, rgba(18, 26, 36, 0.6) 0%, rgba(18, 26, 36, 0.3) 28%, rgba(18, 26, 36, 0.02) 55%);
+    }
+    html[data-night="true"] .shade {
+      background: linear-gradient(90deg, rgba(2, 6, 20, 0.72) 0%, rgba(2, 6, 20, 0.42) 28%, rgba(2, 6, 20, 0.06) 55%);
+    }
+
+    .grain {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E");
+      opacity: 0.07; mix-blend-mode: soft-light;
+    }
+    .vignette {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 52% 42%, transparent 55%, rgba(4, 10, 24, 0.28) 100%);
+    }
+
+    /* 轻量氛围粒子：叠加在照片上增强临场感 */
+    .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .rain, .snow { display: none; }
+    html[data-key="rain"] .rain, html[data-key="drizzle"] .rain,
+    html[data-key="storm"] .rain { display: block; }
+    html[data-key="snow"] .snow { display: block; }
+
+    .info {
+      position: absolute; left: 6.5vw; top: 15vh; z-index: 4;
+      color: #fff;
+      text-shadow: 0 2px 26px rgba(0, 0, 0, 0.42);
+    }
+    .eyebrow {
+      font-size: 1.2vw; letter-spacing: 0.3vw; text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.82); margin-bottom: 1.8vh;
+    }
+    .city { font-size: 4.4vw; font-weight: 600; letter-spacing: 0.24vw; line-height: 1.1; }
+    .temp-line { display: flex; align-items: flex-start; margin-top: 1.2vh; }
+    .temp { font-size: 13vw; font-weight: 200; line-height: 0.94; letter-spacing: -0.9vw; }
+    .unit { font-size: 3.2vw; font-weight: 300; margin-top: 1.4vh; opacity: 0.9; }
+    .condition { font-size: 2.4vw; font-weight: 500; margin-top: 1.2vh; }
+    .meta { display: flex; gap: 1.4vw; margin-top: 3.4vh; }
+    .meta span {
+      padding: 0.9vh 1.3vw; border-radius: 2vw;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(12px); font-size: 1.2vw;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .footer {
+      position: absolute; left: 6.5vw; right: 6.5vw; bottom: 5vh; z-index: 4;
+      display: flex; justify-content: space-between;
+      font-size: 1.05vw; letter-spacing: 0.14vw;
+      color: rgba(255, 255, 255, 0.82);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body>
+  <div class="photo" id="photo"></div>
+  <div class="shade"></div>
+
+  <svg class="fx" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <filter id="rainBlur" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="0.6"/>
+      </filter>
+    </defs>
+    <g class="rain" id="rain" filter="url(#rainBlur)"></g>
+    <g class="snow" id="snow"></g>
+  </svg>
+
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <div class="info">
+    <div class="eyebrow" id="observed">WEATHER</div>
+    <div class="city" id="city"></div>
+    <div class="temp-line"><span class="temp" id="temp"></span><span class="unit" id="unit"></span></div>
+    <div class="condition" id="condition"></div>
+    <div class="meta">
+      <span id="feels"></span>
+      <span id="humidity"></span>
+      <span id="wind"></span>
+    </div>
+  </div>
+
+  <div class="footer"><span>WEATHER WALLPAPER · 天气壁纸</span><span id="footer-right"></span></div>
+
+  <script>
+    (function () {
+      // 每种天气对应的照片背景（夜间单独一张），随应用一起打包，无需联网加载
+      var BACKGROUNDS = {
+        clear: { day: 'backgrounds/bg-sunny.jpg', night: 'backgrounds/bg-clearnight.jpg' },
+        partly: { day: 'backgrounds/bg-partly.jpg', night: 'backgrounds/bg-clearnight.jpg' },
+        cloudy: { day: 'backgrounds/bg-cloudy.jpg', night: 'backgrounds/bg-cloudy.jpg' },
+        fog: { day: 'backgrounds/bg-fog.jpg', night: 'backgrounds/bg-fog.jpg' },
+        drizzle: { day: 'backgrounds/bg-rain.jpg', night: 'backgrounds/bg-rain.jpg' },
+        rain: { day: 'backgrounds/bg-rain.jpg', night: 'backgrounds/bg-rain.jpg' },
+        snow: { day: 'backgrounds/bg-snow.jpg', night: 'backgrounds/bg-snow.jpg' },
+        storm: { day: 'backgrounds/bg-storm.jpg', night: 'backgrounds/bg-storm.jpg' },
+        unknown: { day: 'backgrounds/bg-cloudy.jpg', night: 'backgrounds/bg-cloudy.jpg' }
+      };
+
+      function decodePayload(value) {
+        const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+        const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+        const bytes = Uint8Array.from(atob(padded), function (c) { return c.charCodeAt(0); });
+        return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+      }
+      function setText(id, value) {
+        const node = document.getElementById(id);
+        if (node) node.textContent = value == null ? '' : String(value);
+      }
+      function seeded(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+      function addRain(root) {
+        const rand = seeded(90210);
+        const ns = 'http://www.w3.org/2000/svg';
+        for (let i = 0; i < 90; i++) {
+          const x = rand() * 1700 - 50;
+          const y = rand() * 900 - 60;
+          const len = 20 + rand() * 46;
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', x.toFixed(1));
+          line.setAttribute('y1', y.toFixed(1));
+          line.setAttribute('x2', (x - len * 0.26).toFixed(1));
+          line.setAttribute('y2', (y + len).toFixed(1));
+          line.setAttribute('stroke', '#e6f2ff');
+          line.setAttribute('stroke-width', (0.7 + rand() * 1.1).toFixed(2));
+          line.setAttribute('opacity', (0.12 + rand() * 0.34).toFixed(2));
+          line.setAttribute('stroke-linecap', 'round');
+          root.appendChild(line);
+        }
+      }
+      function addSnow(root) {
+        const rand = seeded(31415);
+        const ns = 'http://www.w3.org/2000/svg';
+        for (let i = 0; i < 110; i++) {
+          const c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', (rand() * 1600).toFixed(1));
+          c.setAttribute('cy', (rand() * 900).toFixed(1));
+          c.setAttribute('r', (0.8 + rand() * 2.6).toFixed(2));
+          c.setAttribute('fill', '#ffffff');
+          c.setAttribute('opacity', (0.2 + rand() * 0.5).toFixed(2));
+          root.appendChild(c);
+        }
+      }
+
+      try {
+        const payload = decodePayload(new URLSearchParams(location.search).get('p'));
+        const weather = payload.weather || {};
+        const key = weather.key || 'unknown';
+        const isNight = !weather.isDay;
+        document.documentElement.dataset.key = key;
+        document.documentElement.dataset.night = isNight ? 'true' : 'false';
+
+        const set = BACKGROUNDS[key] || BACKGROUNDS.unknown;
+        document.getElementById('photo').style.backgroundImage =
+          "url('" + (isNight ? set.night : set.day) + "')";
+
+        addRain(document.getElementById('rain'));
+        addSnow(document.getElementById('snow'));
+
+        setText('city', weather.city || '当前位置');
+        setText('temp', weather.temperature);
+        setText('unit', weather.unit || '°C');
+        setText('condition', weather.condition || '天气');
+        setText('feels', '体感 ' + (weather.feelsLike == null ? '--' : weather.feelsLike + '°'));
+        setText('humidity', '湿度 ' + (weather.humidity == null ? '--' : weather.humidity + '%'));
+        setText('wind', '风速 ' + (weather.windSpeed == null ? '--' : weather.windSpeed + ' km/h'));
+
+        const raw = weather.observedAt || '';
+        const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(raw);
+        if (match) {
+          const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+          const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+          setText('observed', match[1] + '年' + Number(match[2]) + '月' + Number(match[3]) + '日 ' + weekdays[date.getDay()] + ' ' + match[4] + ':' + match[5]);
+        } else {
+          setText('observed', new Date().toLocaleString('zh-CN'));
+        }
+        setText('footer-right', (isNight ? '夜间' : '白天') + ' · 自动更新');
+      } catch (error) {
+        setText('condition', '壁纸生成失败：' + (error && error.message ? error.message : error));
+      }
+
+      // 等背景图解码完成后再标记就绪，避免截到空白
+      function markReady() { window.__wallpaperReady = true; }
+      var photo = document.getElementById('photo');
+      var bg = getComputedStyle(photo).backgroundImage.replace(/^url\(["']?|["']?\)$/g, '');
+      if (bg) {
+        var probe = new Image();
+        probe.onload = markReady;
+        probe.onerror = markReady;
+        probe.src = bg;
+        setTimeout(markReady, 4000);
+      } else {
+        markReady();
+      }
+    })();
+  </script>
+</body>
+</html>

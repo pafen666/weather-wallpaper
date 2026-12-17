@@ -1,0 +1,42 @@
+appId: com.weatherwallpaper.desktop
+productName: 天气壁纸
+copyright: Copyright © 2026 Weather Wallpaper
+
+directories:
+  output: dist
+  buildResources: build
+
+files:
+  - src/**/*
+  - package.json
+  - build/icon.ico
+  - build/icon.png
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - ia32
+    - target: portable
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 天气壁纸
+  runAfterFinish: false
+  installerLanguages:
+    - zh_CN
+    - en_US
+  language: 2052
+  deleteAppDataOnUninstall: false
+
+portable:
+  artifactName: ${productName}-${version}-便携版.${ext}

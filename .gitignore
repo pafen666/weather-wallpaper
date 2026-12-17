@@ -1,0 +1,19 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# Electron 运行时残留（误装到项目根目录的打包文件，不是源码）
+resources/
+locales/
+Uninstall 天气壁纸.exe
+天气壁纸.exe
+*.dll
+*.pak
+*.dat
+*.bin
+vk_swiftshader_icd.json
+LICENSE.electron.txt
+LICENSES.chromium.html

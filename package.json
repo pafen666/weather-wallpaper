@@ -1,0 +1,19 @@
+{
+  "name": "weather-wallpaper",
+  "version": "1.0.0",
+  "description": "天气壁纸 - 根据当前天气自动更换 Windows 桌面壁纸",
+  "main": "src/main/index.js",
+  "author": "Weather Wallpaper",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "selftest": "electron . --selftest",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "43.3.0",
+    "electron-builder": "26.18.0"
+  }
+}
